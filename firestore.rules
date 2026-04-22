@@ -1,0 +1,62 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Helper functions
+    function isSignedIn() {
+      return request.auth != null;
+    }
+    
+    function isAdmin() {
+      return isSignedIn() && (
+        request.auth.token.email.lower() == 'setiandifikri@gmail.com' ||
+        request.auth.token.email.lower() == 'hubalncta@gmail.com'
+      );
+    }
+
+    function isOwner(data) {
+      return isSignedIn() && data.ownerId == request.auth.uid;
+    }
+
+    function isValidPolicy(data) {
+      return data.title is string && data.title.size() <= 200 &&
+             data.category in ['Rahasia', 'Terbuka'] &&
+             data.policyDate is string &&
+             data.ownerId == request.auth.uid;
+    }
+
+    match /policies/{policyId} {
+      // List/Get: Everyone can see 'Terbuka'. Only admin can see 'Rahasia'.
+      allow read: if isSignedIn() && (
+        resource.data.category == 'Terbuka' || 
+        isAdmin()
+      );
+
+      // Create: Only Admin can upload policies
+      allow create: if isAdmin() && isValidPolicy(request.resource.data) &&
+                    request.resource.data.createdAt == request.time;
+      
+      // Update/Delete: Only Admin (owner)
+      allow update: if isAdmin() && isValidPolicy(request.resource.data) &&
+                    request.resource.data.updatedAt == request.time;
+      
+      allow delete: if isAdmin();
+
+      // Versions subcollection
+      match /versions/{versionId} {
+        allow read: if isSignedIn() && (
+          get(/databases/$(database)/documents/policies/$(policyId)).data.category == 'Terbuka' || 
+          isAdmin()
+        );
+        allow create: if isAdmin() && 
+                      request.resource.data.ownerId == request.auth.uid &&
+                      request.resource.data.createdAt == request.time;
+        allow delete: if isAdmin();
+      }
+    }
+  }
+}

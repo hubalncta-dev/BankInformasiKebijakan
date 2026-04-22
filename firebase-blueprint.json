@@ -1,0 +1,28 @@
+{
+  "entities": {
+    "Policy": {
+      "title": "Policy Document",
+      "description": "Information about a meeting policy document",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "description": "The title of the policy" },
+        "description": { "type": "string", "description": "A brief summary of the policy" },
+        "category": { "type": "string", "enum": ["Rahasia", "Terbuka"], "description": "Classification tag" },
+        "policyDate": { "type": "string", "format": "date", "description": "The date the policy was issued" },
+        "fileUrl": { "type": "string", "description": "URL to the uploaded document" },
+        "fileName": { "type": "string", "description": "Original name of the file" },
+        "ownerId": { "type": "string", "description": "UID of the user who uploaded it" },
+        "ownerEmail": { "type": "string", "description": "Email of the user who uploaded it" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "category", "policyDate", "ownerId"]
+    }
+  },
+  "firestore": {
+    "/policies/{policyId}": {
+      "schema": "Policy",
+      "description": "Collection of policy documents"
+    }
+  }
+}
