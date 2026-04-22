@@ -266,6 +266,30 @@ export default function App() {
       await signInWithPopup(auth, provider);
     } catch (error) {
       console.error('Login error:', error);
+      const code = (error as { code?: string })?.code ?? '';
+      const message = (error as { message?: string })?.message ?? '';
+      if (code === 'auth/unauthorized-domain') {
+        addToast(
+          'Login gagal: Domain situs ini belum terdaftar di Firebase Authentication. Tambahkan domain Netlify (mis. bankinformasikebijakan.netlify.app) ke Authorized domains di Firebase Console.',
+          'error'
+        );
+      } else if (code === 'auth/operation-not-allowed') {
+        addToast(
+          'Login gagal: Provider Google belum diaktifkan di Firebase Authentication. Aktifkan di Firebase Console > Authentication > Sign-in method.',
+          'error'
+        );
+      } else if (code === 'auth/popup-blocked') {
+        addToast(
+          'Login gagal: Popup diblokir browser. Izinkan popup untuk situs ini lalu coba lagi.',
+          'error'
+        );
+      } else if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
+        addToast('Jendela login ditutup sebelum selesai. Silakan coba lagi.', 'info');
+      } else if (code === 'auth/network-request-failed') {
+        addToast('Login gagal: Masalah jaringan. Periksa koneksi internet Anda.', 'error');
+      } else {
+        addToast(`Login gagal${code ? ` (${code})` : ''}: ${message || 'Terjadi kesalahan tak terduga.'}`, 'error');
+      }
     }
   };
 
